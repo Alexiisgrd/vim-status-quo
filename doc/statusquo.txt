@@ -1,0 +1,160 @@
+*statusquo.txt*  A status line: mode, path, file type, percentage, position.
+
+Author:  Alexiisgrd
+License: MIT (see the LICENSE file)
+Requires: Vim 8.0 or later, with the |+statusline| feature
+
+==============================================================================
+CONTENTS                                                  *statusquo-contents*
+
+  1. Introduction ............................ |statusquo-intro|
+  2. Usage ................................... |statusquo-usage|
+  3. Adding a part ........................... |statusquo-parts|
+  4. Options ................................. |statusquo-options|
+  5. Highlight groups ........................ |statusquo-highlight|
+  6. Limits .................................. |statusquo-limits|
+
+==============================================================================
+1. INTRODUCTION                                              *statusquo-intro*
+
+The status line of each window, in plain ASCII: >
+
+  NORMAL  src/main.c [+]                                 c |  25% | 50:2
+<
+It works as soon as the plugin is installed, with every Vim from 8.0.0000 on.
+Other plugins can add their parts to it.
+
+==============================================================================
+2. USAGE                                                     *statusquo-usage*
+
+  mode          the mode, in a color of its own
+  path          the path of the file; [+] when it is modified, [RO] when it
+                cannot be; its icon when vim-eye-con is installed
+  type          the 'filetype'
+  percent       where the cursor is in the file
+  position      line:column, the column in characters
+
+The windows that are not active show the path and the type only. When a window
+is narrow, the path and the mode are shortened, then the parts go one by one;
+the name of the file is always there.
+
+                                                                 *:StatusQuo*
+:StatusQuo              Turn the status line off, or on again. Off, the
+                        'statusline', 'laststatus' and 'showmode' you had are
+                        back.
+
+                                                           *<Plug>(statusquo)*
+<Plug>(statusquo)       Normal mode mapping that runs |:StatusQuo|.
+
+The plugin sets 'laststatus' to 2, to always show the line, and turns
+'showmode' off since the mode is in it.
+
+==============================================================================
+3. ADDING A PART                                             *statusquo-parts*
+
+                                                           *g:statusquo_parts*
+A plugin, or your vimrc, adds a part by filling the dictionary
+g:statusquo_parts. Nothing happens if vim-status-quo is not installed. For
+example, the number of words: >
+
+    function! WordCount()
+      return wordcount().words . ' words'
+    endfunction
+    let g:statusquo_parts = get(g:, 'statusquo_parts', {})
+    let g:statusquo_parts['words'] = {'text': 'WordCount'}
+<
+The key is the name of the part, made of letters, digits, "_" and "-". The
+value is a dictionary:
+
+  text          name of the function that returns the text. It is called
+                without argument, with the window being drawn as the current
+                one. The part is hidden when it returns ''.
+  side          "left" or "right". Default: "right"
+  group         highlight group. Default: the one of the status line
+  priority      a number; when there is no room, the lowest parts go first.
+                percent is 60, type 50. Default: 40
+  inactive      1: show it in the windows that are not active too. Default: 0
+
+The function is called at each redraw: it must be fast. Keep the result in a
+variable when it is long to get, and do not run a program in it. If it fails,
+the part is left out until the next |statusquo#refresh()|, and the error is in
+statusquo#errors().
+
+The names "branch" (left) and "clock" (right) have their place in the default
+order. The other parts go after the left ones, or before the right ones; see
+|g:statusquo_left| to choose. There can be 12 added parts.
+
+                                                          *statusquo#redraw()*
+statusquo#redraw()      Draw the status lines again, when a part changed by
+                        itself. Test that the plugin is there first: >
+                            if get(g:, 'loaded_statusquo', 0)
+                              call statusquo#redraw()
+                            endif
+<
+                                                         *statusquo#refresh()*
+statusquo#refresh()     Read g:statusquo_parts and the options again. Needed
+                        only for a change made after Vim started.
+
+==============================================================================
+4. OPTIONS                                                 *statusquo-options*
+
+With vim-tuner, these options are in ":Tuner vim-status-quo" and a change
+applies at once. After a ":let" by hand, call |statusquo#refresh()|.
+
+                                                         *g:statusquo_enabled*
+g:statusquo_enabled     0: do not show the status line when Vim starts.
+                        Default: 1
+
+                                                            *g:statusquo_mode*
+g:statusquo_mode        'long': NORMAL. 'short': N. Default: 'long'
+
+                                                            *g:statusquo_path*
+g:statusquo_path        'relative': from the current folder; 'full'; 'short':
+                        s/m/file.c; 'name': only the name.
+                        Default: 'relative'
+
+                                                            *g:statusquo_icon*
+g:statusquo_icon        1: show the icon of the file, when vim-eye-con is
+                        installed. Default: 1
+
+                                                       *g:statusquo_separator*
+g:statusquo_separator   What is between two parts. '': only spaces.
+                        Default: '|'
+
+                                       *g:statusquo_left* *g:statusquo_right*
+g:statusquo_left        The parts on each side, in order. A name that does
+g:statusquo_right       not exist is ignored.
+                        Default: ['mode', 'branch', 'path'] and
+                        ['type', 'percent', 'position', 'clock']
+
+                                                          *g:statusquo_hidden*
+g:statusquo_hidden      The parts that are not shown: >
+                            let g:statusquo_hidden = ['percent', 'clock']
+<                       Default: []
+
+==============================================================================
+5. HIGHLIGHT GROUPS                                      *statusquo-highlight*
+
+The plugin has no color of its own. The line has the usual StatusLine and
+StatusLineNC groups. The mode has the text color of a group of your color
+scheme, reversed:
+
+  StatusquoNormal         (default: the color of Function)
+  StatusquoInsert         (default: the color of String)
+  StatusquoVisual         (default: the color of Statement)
+  StatusquoReplace        (default: the color of WarningMsg)
+  StatusquoCommand        (default: the color of Type)
+  StatusquoTerminal       (default: the color of Special)
+
+==============================================================================
+6. LIMITS                                                   *statusquo-limits*
+
+- After <Esc>, Vim waits one second for the rest of a key code before it
+  leaves the mode, and the mode changes only then. To make it faster: >
+      set ttimeout ttimeoutlen=50
+- An old Vim does not draw the status line when you type ":": it keeps showing
+  NORMAL there.
+- A window with its own 'statusline' keeps it, such as the quickfix window
+  with the file type plugin of Vim.
+
+ vim:tw=78:ts=8:ft=help:norl:
