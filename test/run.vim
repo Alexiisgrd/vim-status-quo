@@ -221,6 +221,76 @@ function! Test_toggle() abort
   endfor
 endfunction
 
+function! s:last_line() abort
+  return substitute(join(map(range(1, &columns), 'nr2char(screenchar(&lines, v:val))'), ''), '\s\+$', '', '')
+endfunction
+
+function! Test_show() abort
+  let file = tempname() . '.txt'
+  call writefile(['one'], file)
+  set showcmd shortmess=filnxtToO
+  call s:reset()
+  " Off then on, to start from the options above.
+  call s:set('show', 'both')
+  set showcmd shortmess=filnxtToO
+  execute 'edit' fnameescape(file)
+  write
+  call assert_match('\.txt" 1L, 4[BC] written', s:last_line())
+  call s:set('show', 'status')
+  call assert_match('statusquo#begin', &statusline)
+  call assert_equal([0, 2], [&showcmd, &laststatus])
+  sleep 60m
+  write
+  call assert_equal('', s:last_line())
+  sleep 60m
+  edit
+  enew
+  execute 'edit' fnameescape(file)
+  call assert_equal('', s:last_line())
+  " What is asked for still shows.
+  echo 'hello'
+  call assert_equal('hello', s:last_line())
+  " An error is not removed.
+  sleep 60m
+  silent! write /no/such/folder/file
+  let v:errmsg = ''
+  redraw!
+  sleep 60m
+  try
+    write /no/such/folder/file
+  catch
+    let caught = v:exception
+  endtry
+  call assert_match('E212', caught)
+  echo 'an error'
+  let v:errmsg = 'an error'
+  doautocmd <nomodeline> BufWritePost
+  call assert_equal('an error', s:last_line())
+  let v:errmsg = ''
+  doautocmd <nomodeline> BufWritePost
+  call assert_equal('', s:last_line())
+  " Only the line of Vim: everything is as before.
+  call s:set('show', 'vim')
+  call assert_equal(['mine', 1, 1, 1], [&statusline, &laststatus, &showmode, &showcmd])
+  call assert_equal(sort(split('filnxtToO', '\zs')), sort(split(&shortmess, '\zs')))
+  write
+  call assert_match('written', s:last_line())
+  " :StatusQuo brings the status line back.
+  StatusQuo
+  call assert_match('statusquo#begin', &statusline)
+  call assert_equal('status', g:statusquo_show)
+  " A flag that the user had set stays.
+  call s:set('show', 'both')
+  set shortmess+=W
+  call s:set('show', 'status')
+  call s:set('show', 'both')
+  call assert_match('W', &shortmess)
+  call assert_notmatch('F', &shortmess)
+  set noshowcmd
+  call s:reset()
+  call delete(file)
+endfunction
+
 function! Test_colorscheme() abort
   for scheme in ['desert', 'default']
     execute 'colorscheme' scheme
@@ -251,7 +321,8 @@ endfunction
 
 let s:failed = 0
 for s:name in ['Test_line', 'Test_modes', 'Test_windows', 'Test_paths', 'Test_narrow',
-      \ 'Test_parts', 'Test_special', 'Test_toggle', 'Test_colorscheme', 'Test_ascii']
+      \ 'Test_parts', 'Test_special', 'Test_toggle', 'Test_show',
+      \ 'Test_colorscheme', 'Test_ascii']
   let v:errors = []
   try
     call call(s:name, [])

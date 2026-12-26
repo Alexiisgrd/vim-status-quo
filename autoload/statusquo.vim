@@ -30,6 +30,9 @@ let s:builtin = {
 
 let s:on = 0
 let s:active = 0
+" What was changed to keep the last line of the screen empty.
+let s:quiet = {}
+let s:cleared = [0, 0]
 let s:layout = {'left': [], 'right': []}
 let s:parts = {}
 let s:broken = {}
@@ -65,9 +68,45 @@ endfunction
 
 " --------------------------------------------------------------- on and off
 
+" g:statusquo_show: 'status', 'both' or 'vim'.
+function! s:wanted() abort
+  return s:opt('enabled', 1) && s:opt('show', 'status') !=# 'vim'
+endfunction
+
 function! statusquo#start() abort
-  if s:opt('enabled', 1)
+  if s:wanted()
     call s:enable()
+  endif
+endfunction
+
+" The last line of the screen cannot be removed, commands are typed there.
+" With g:statusquo_show at 'status', keep it empty: no name and size of the
+" file when it is read or written, no pending command. Errors still show.
+function! statusquo#quiet() abort
+  if !s:wanted() || s:opt('show', 'status') ==# 'both'
+    if !empty(s:quiet)
+      for flag in split(s:quiet.flags, '\zs')
+        execute 'set shortmess-=' . flag
+      endfor
+      let &showcmd = s:quiet.showcmd
+      let s:quiet = {}
+    endif
+  elseif empty(s:quiet)
+    let flags = join(filter(['F', 'W'], 'stridx(&shortmess, v:val) < 0'), '')
+    let s:quiet = {'flags': flags, 'showcmd': &showcmd}
+    let &shortmess .= flags
+    set noshowcmd
+  endif
+endfunction
+
+" Remove the command that was typed (":w", ":edit x") from the last line, but
+" never an error: v:errmsg is emptied before a file is read or written.
+function! s:clear() abort
+  " Not for each buffer of a ":bufdo".
+  if !empty(s:quiet) && v:errmsg ==# '' && reltimefloat(reltime(s:cleared)) > 0.05
+    redraw
+    echo ''
+    let s:cleared = reltime()
   endif
 endfunction
 
@@ -77,6 +116,7 @@ function! s:enable() abort
     let s:on = 1
     set laststatus=2 noshowmode
   endif
+  call statusquo#quiet()
   let s:active = win_getid()
   call s:highlights()
   augroup statusquo
@@ -85,11 +125,14 @@ function! s:enable() abort
     " ":highlight clear" in a color scheme removes the default links.
     autocmd ColorScheme * call s:highlights()
     autocmd User EyeConChanged redrawstatus!
+    autocmd BufLeave,BufReadPre,BufWritePre * let v:errmsg = ''
+    autocmd BufEnter,BufWritePost * call s:clear()
   augroup END
   call s:build()
 endfunction
 
 function! s:disable() abort
+  call statusquo#quiet()
   if !s:on
     return
   endif
@@ -104,12 +147,15 @@ endfunction
 " :StatusQuo
 function! statusquo#toggle() abort
   let g:statusquo_enabled = !s:on
+  if !s:on && s:opt('show', 'status') ==# 'vim'
+    let g:statusquo_show = 'status'
+  endif
   call statusquo#refresh()
 endfunction
 
 " Take the options and g:statusquo_parts into account again.
 function! statusquo#refresh(...) abort
-  if s:opt('enabled', 1)
+  if s:wanted()
     call s:enable()
   else
     call s:disable()

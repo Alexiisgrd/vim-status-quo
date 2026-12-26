@@ -18,6 +18,8 @@ nnoremap <silent> <Plug>(statusquo) :<C-u>call statusquo#toggle()<CR>
 if v:vim_did_enter
   call statusquo#start()
 else
+  " Before the first file is read, or Vim shows its name and size below.
+  call statusquo#quiet()
   augroup statusquo_start
     autocmd!
     autocmd VimEnter * call statusquo#start()
@@ -34,6 +36,9 @@ let g:tuner_registry['vim-status-quo'] = {
       \ 'options': [
       \   {'name': 'statusquo_enabled', 'type': 'bool', 'default': 1, 'on_change': 'statusquo#refresh',
       \    'description': 'Show the status line of the plugin. 0: the one of Vim.'},
+      \   {'name': 'statusquo_show', 'type': 'choice', 'default': 'status',
+      \    'choices': ['status', 'both', 'vim'], 'on_change': 'statusquo#refresh',
+      \    'description': 'status: this line, the one of Vim below stays empty. both. vim: only the one of Vim.'},
       \   {'name': 'statusquo_mode', 'type': 'choice', 'default': 'long', 'choices': ['long', 'short'],
       \    'on_change': 'statusquo#refresh', 'description': 'The mode: NORMAL or N.'},
       \   {'name': 'statusquo_path', 'type': 'choice', 'default': 'relative',
