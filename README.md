@@ -7,6 +7,8 @@ the percentage and `line:column`. In plain ASCII, for every Vim from 8.0 on.
 
 - **Works at once**: install it, nothing to set.
 - **Each window has its line**: the mode only in the active one.
+- **One line, not two**: the line of Vim below stays empty, without the name
+  and size of the file. Show both, or only the one of Vim, with an option.
 - **Fits narrow windows**: the path is shortened, then the least useful parts
   go; the name of the file stays.
 - **Open to other plugins**: a dictionary to fill is enough to add a part, such
@@ -102,6 +104,7 @@ These are the defaults:
 
 ```vim
 let g:statusquo_enabled = 1
+let g:statusquo_show = 'status'      " or 'both', 'vim': see below
 let g:statusquo_mode = 'long'        " or 'short': N, I, V...
 let g:statusquo_path = 'relative'    " or 'full', 'short', 'name'
 let g:statusquo_icon = 1             " the icon of vim-eye-con, if installed
@@ -113,6 +116,16 @@ let g:statusquo_hidden = []          " parts not to show
 
 `branch` and `clock` are places kept for other plugins: nothing is shown
 without them.
+
+`g:statusquo_show` chooses the lines at the bottom of the screen:
+
+| Value | This status line | The line of Vim, below |
+| --- | --- | --- |
+| `'status'` | yes | empty, except for commands and errors |
+| `'both'` | yes | with the messages about the files |
+| `'vim'` | no | as without the plugin |
+
+Vim cannot remove its last line, since commands are typed there.
 
 The mode changes a second after `<Esc>`? That is how long Vim waits for a key
 code by default. `set ttimeout ttimeoutlen=50` makes it faster.
