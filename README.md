@@ -1,5 +1,7 @@
 # vim-status-quo
 
+English | [French](README.fr.md)
+
 **A status line that says what matters**: the mode, the path, the file type,
 the percentage and `line:column`. In plain ASCII, for every Vim from 8.0 on.
 

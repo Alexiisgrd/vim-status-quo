@@ -1,0 +1,189 @@
+*statusquo.txt*  Une barre d'etat : mode, chemin, type, pourcentage, position.
+
+Auteur :  Alexiisgrd
+Licence : MIT (voir le fichier LICENSE)
+Besoin :  Vim 8.0 ou plus recent, avec |+statusline|
+
+==============================================================================
+SOMMAIRE                                                  *statusquo-contents*
+
+  1. Introduction ............................ |statusquo-intro|
+  2. Utilisation ............................. |statusquo-usage|
+  3. Ajouter un element ...................... |statusquo-parts|
+  4. Options ................................. |statusquo-options|
+  5. Groupes de coloration ................... |statusquo-highlight|
+  6. Limites ................................. |statusquo-limits|
+
+==============================================================================
+1. INTRODUCTION                                              *statusquo-intro*
+
+La barre d'etat de chaque fenetre, en ASCII simple : >
+
+  NORMAL  src/main.c [+]                                 c |  25% | 50:2
+<
+Elle marche des que le plugin est installe, avec tous les Vim depuis 8.0.0000.
+D'autres plugins peuvent y ajouter leurs elements.
+
+==============================================================================
+2. UTILISATION                                               *statusquo-usage*
+
+  mode          le mode, dans une couleur a lui
+  path          le chemin du fichier ; [+] quand il est modifie, [RO] quand
+                il ne peut pas l'etre ; son icone quand vim-eye-con est
+                installe
+  type          le 'filetype'
+  percent       ou est le curseur dans le fichier
+  position      ligne:colonne, la colonne en caracteres
+
+Les fenetres qui ne sont pas actives ne montrent que le chemin et le type.
+Quand une fenetre est etroite, le chemin et le mode sont raccourcis, puis les
+elements partent un par un ; le nom du fichier est toujours la.
+
+                                                                  *:StatusQuo*
+:StatusQuo              Arreter la barre d'etat, ou la remettre. A l'arret,
+                        vos anciens 'statusline', 'laststatus' et 'showmode'
+                        reviennent.
+
+                                                           *<Plug>(statusquo)*
+<Plug>(statusquo)       Raccourci du mode normal qui lance |:StatusQuo|.
+
+Le plugin met 'laststatus' a 2, pour toujours montrer la barre, et coupe
+'showmode' puisque le mode y est deja. Il garde aussi vide la derniere ligne
+de l'ecran, voir |g:statusquo_show|.
+
+==============================================================================
+3. AJOUTER UN ELEMENT                                        *statusquo-parts*
+
+                                                           *g:statusquo_parts*
+Un plugin, ou votre vimrc, ajoute un element en remplissant le dictionnaire
+g:statusquo_parts. Rien ne se passe si vim-status-quo n'est pas installe. Par
+exemple, le nombre de mots : >
+
+    function! WordCount()
+      return wordcount().words . ' mots'
+    endfunction
+    let g:statusquo_parts = get(g:, 'statusquo_parts', {})
+    let g:statusquo_parts['words'] = {'text': 'WordCount'}
+<
+La cle est le nom de l'element, fait de lettres, de chiffres, de "_" et de
+"-". La valeur est un dictionnaire :
+
+  text          nom de la fonction qui renvoie le texte. Elle est appelee
+                sans argument, la fenetre dessinee etant la fenetre courante.
+                L'element est cache quand elle renvoie ''.
+  side          "left" (gauche) ou "right" (droite). Defaut : "right"
+  group         groupe de coloration. Defaut : celui de la barre d'etat
+  priority      un nombre ; quand la place manque, les plus petits partent
+                d'abord. percent vaut 60, type 50. Defaut : 40
+  inactive      1 : le montrer aussi dans les fenetres qui ne sont pas
+                actives. Defaut : 0
+
+La fonction est appelee a chaque affichage : elle doit etre rapide. Gardez le
+resultat dans une variable quand il est long a obtenir, et n'y lancez pas de
+programme. Si elle echoue, l'element est laisse de cote jusqu'au prochain
+|statusquo#refresh()|, et l'erreur est dans statusquo#errors().
+
+Les noms "branch" (a gauche) et "clock" (a droite) ont leur place dans l'ordre
+par defaut. Les autres elements vont apres ceux de gauche, ou avant ceux de
+droite ; voir |g:statusquo_left| pour choisir. Il peut y avoir 12 elements
+ajoutes.
+
+                                                          *statusquo#redraw()*
+statusquo#redraw()      Redessiner les barres d'etat, quand un element a
+                        change tout seul. Testez d'abord que le plugin est
+                        la : >
+                            if get(g:, 'loaded_statusquo', 0)
+                              call statusquo#redraw()
+                            endif
+<
+                                                         *statusquo#refresh()*
+statusquo#refresh()     Relire g:statusquo_parts et les options. Utile
+                        seulement pour un changement fait apres le demarrage
+                        de Vim.
+
+==============================================================================
+4. OPTIONS                                                 *statusquo-options*
+
+Avec vim-tuner, ces options sont dans ":Tuner vim-status-quo" et un changement
+s'applique tout de suite. Apres un ":let" a la main, appelez
+|statusquo#refresh()|.
+
+                                                         *g:statusquo_enabled*
+g:statusquo_enabled     0 : ne pas montrer la barre d'etat au demarrage de
+                        Vim. Defaut : 1
+
+                                                            *g:statusquo_show*
+g:statusquo_show        Les lignes a montrer en bas de l'ecran :
+                          'status'  cette barre d'etat. La ligne de Vim
+                                    dessous reste vide : ni nom ni taille du
+                                    fichier a la lecture et a l'ecriture, ni
+                                    commande en cours ('showcmd').
+                          'both'    cette barre d'etat, et les messages de
+                                    Vim dessous
+                          'vim'     seulement la ligne de Vim ; votre ancien
+                                    'statusline' revient
+                        Vim ne sait pas enlever sa derniere ligne : c'est la
+                        que les commandes se tapent. Les erreurs et les
+                        messages des autres commandes s'y affichent toujours.
+                        Defaut : 'status'
+
+                                                            *g:statusquo_mode*
+g:statusquo_mode        'long' : NORMAL. 'short' : N. Defaut : 'long'
+
+                                                            *g:statusquo_path*
+g:statusquo_path        'relative' : depuis le dossier courant ; 'full' :
+                        complet ; 'short' : s/m/file.c ; 'name' : seulement le
+                        nom. Defaut : 'relative'
+
+                                                            *g:statusquo_icon*
+g:statusquo_icon        1 : montrer l'icone du fichier, quand vim-eye-con est
+                        installe. Defaut : 1
+
+                                                       *g:statusquo_separator*
+g:statusquo_separator   Ce qui separe deux elements. '' : seulement des
+                        espaces. Defaut : '|'
+
+                                        *g:statusquo_left* *g:statusquo_right*
+g:statusquo_left
+g:statusquo_right       Les elements de chaque cote, dans l'ordre. Un nom qui
+                        n'existe pas est ignore. Defaut : ['mode', 'branch',
+                        'path'] et ['type', 'percent', 'position', 'clock']
+
+                                                          *g:statusquo_hidden*
+g:statusquo_hidden      Les elements qui ne sont pas montres : >
+                            let g:statusquo_hidden = ['percent', 'clock']
+<
+                        Defaut : []
+
+==============================================================================
+5. GROUPES DE COLORATION                                 *statusquo-highlight*
+
+Le plugin n'a aucune couleur a lui. La barre a les groupes habituels
+StatusLine et StatusLineNC. Le mode a la couleur de texte d'un groupe de votre
+theme, inversee :
+
+  StatusquoNormal         (defaut : la couleur de Function)
+  StatusquoInsert         (defaut : la couleur de String)
+  StatusquoVisual         (defaut : la couleur de Statement)
+  StatusquoReplace        (defaut : la couleur de WarningMsg)
+  StatusquoCommand        (defaut : la couleur de Type)
+  StatusquoTerminal       (defaut : la couleur de Special)
+
+==============================================================================
+6. LIMITES                                                  *statusquo-limits*
+
+- Apres <Esc>, Vim attend une seconde la suite d'un code de touche avant de
+  quitter le mode, et le mode ne change qu'a ce moment. Pour aller plus vite :
+  >
+      set ttimeout ttimeoutlen=50
+<
+- Un vieux Vim ne redessine pas la barre d'etat quand vous tapez ":" : elle
+  continue de montrer NORMAL.
+- Pour cacher la taille des fichiers, le plugin ajoute "F" et "W" a
+  'shortmess'. Dans les versions recentes de Vim, "F" cache aussi ce que
+  d'autres plugins affichent pendant la lecture d'un fichier ; |:messages|
+  peut ne pas l'avoir. Mettez 'both' pour le voir.
+- Une fenetre qui a son propre 'statusline' le garde, comme la fenetre
+  quickfix avec le plugin de type de fichier de Vim.
+
+ vim:tw=78:ts=8:ft=help:norl:
