@@ -1,42 +1,42 @@
 # vim-status-quo
 
-[English](README.md) | Francais
+[English](README.md) | Français
 
-**Une barre d'etat qui dit l'essentiel** : le mode, le chemin, le type du
+**Une barre d'état qui dit l'essentiel** : le mode, le chemin, le type du
 fichier, le pourcentage et `ligne:colonne`. En ASCII simple, pour tous les Vim
 depuis 8.0.
 
 ![les modes](assets/demo.gif)
 
-- **Marche tout de suite** : installez-la, rien a regler.
-- **Chaque fenetre a sa barre** : le mode seulement dans la fenetre active.
+- **Marche tout de suite** : installez-la, rien à régler.
+- **Chaque fenêtre a sa barre** : le mode seulement dans la fenêtre active.
 - **Une ligne, pas deux** : la ligne de Vim dessous reste vide, sans le nom et
   la taille du fichier. Une option montre les deux, ou seulement celle de Vim.
-- **S'adapte aux fenetres etroites** : le chemin est raccourci, puis les
-  elements les moins utiles partent ; le nom du fichier reste.
+- **S'adapte aux fenêtres étroites** : le chemin est raccourci, puis les
+  éléments les moins utiles partent ; le nom du fichier reste.
 - **Ouverte aux autres plugins** : il suffit de remplir un dictionnaire pour
-  ajouter un element, comme une horloge ou une branche Git. Aucune dependance,
-  ni d'un cote ni de l'autre.
-- **Aucune couleur a elle** : les couleurs sont celles de votre theme.
+  ajouter un élément, comme une horloge ou une branche Git. Aucune dépendance,
+  ni d'un côté ni de l'autre.
+- **Aucune couleur à elle** : les couleurs sont celles de votre thème.
 - **Marche avec [vim-tuner](https://github.com/Alexiisgrd/vim-tuner)** (les
   options sont dans `:Tuner`) et
-  **[vim-eye-con](https://github.com/Alexiisgrd/vim-eye-con)** (l'icone du
-  fichier). Ils ne sont pas necessaires.
-- Testee sur Vim 8.0.0000 et sur Vim 9.
+  **[vim-eye-con](https://github.com/Alexiisgrd/vim-eye-con)** (l'icône du
+  fichier). Ils ne sont pas nécessaires.
+- Testée sur Vim 8.0.0000 et sur Vim 9.
 
-## Captures d'ecran
+## Captures d'écran
 
-Deux fenetres et une etroite, avec vim-eye-con :
+Deux fenêtres et une étroite, avec vim-eye-con :
 
-![fenetres](assets/windows.png)
+![fenêtres](assets/windows.png)
 
-| Les options dans vim-tuner | Vim 8.0.0000 sans aucun theme |
+| Les options dans vim-tuner | Vim 8.0.0000 sans aucun thème |
 | --- | --- |
 | ![tuner](assets/tuner.png) | ![Vim 8.0](assets/vim80.png) |
 
 ## Installation
 
-Le depot suit l'organisation habituelle des plugins : toutes les methodes
+Le dépôt suit l'organisation habituelle des plugins : toutes les méthodes
 conviennent.
 
 ### [Pathogen](https://github.com/tpope/vim-pathogen)
@@ -46,11 +46,11 @@ cd ~/.vim/bundle
 git clone https://github.com/Alexiisgrd/vim-status-quo.git
 ```
 
-Lancez ensuite `:Helptags` une fois pour creer les index de l'aide.
+Lancez ensuite `:Helptags` une fois pour créer les index de l'aide.
 
 ### Paquets natifs de Vim 8
 
-Aucun gestionnaire de plugins n'est necessaire (voir `:help packages`) :
+Aucun gestionnaire de plugins n'est nécessaire (voir `:help packages`) :
 
 ```sh
 mkdir -p ~/.vim/pack/plugins/start
@@ -91,51 +91,51 @@ call dein#add('Alexiisgrd/vim-status-quo')
 
 Puis `:call dein#install()`.
 
-### A la main
+### À la main
 
 Copiez `plugin/`, `autoload/` et `doc/` dans `~/.vim/` (ou `vimfiles\` sous
 Windows), puis lancez `:helptags ~/.vim/doc`.
 
 ## Utilisation
 
-La barre d'etat est la au demarrage de Vim. `:StatusQuo` l'arrete, avec le
+La barre d'état est là au démarrage de Vim. `:StatusQuo` l'arrête, avec le
 retour de votre ancien `'statusline'`, et la remet.
 
-`[+]` veut dire que le fichier est modifie, `[RO]` qu'il est en lecture seule.
+`[+]` veut dire que le fichier est modifié, `[RO]` qu'il est en lecture seule.
 
 ## Configuration
 
-Les valeurs par defaut :
+Les valeurs par défaut :
 
 ```vim
 let g:statusquo_enabled = 1
 let g:statusquo_show = 'status'      " ou 'both', 'vim' : voir plus bas
 let g:statusquo_mode = 'long'        " ou 'short' : N, I, V...
 let g:statusquo_path = 'relative'    " ou 'full', 'short', 'name'
-let g:statusquo_icon = 1             " l'icone de vim-eye-con, s'il est installe
+let g:statusquo_icon = 1             " l'icône de vim-eye-con, s'il est installé
 let g:statusquo_separator = '|'
 let g:statusquo_left = ['mode', 'branch', 'path']
 let g:statusquo_right = ['type', 'percent', 'position', 'clock']
-let g:statusquo_hidden = []          " elements a ne pas montrer
+let g:statusquo_hidden = []          " éléments à ne pas montrer
 ```
 
-`branch` et `clock` sont des places gardees pour d'autres plugins : sans eux,
+`branch` et `clock` sont des places gardées pour d'autres plugins : sans eux,
 rien ne s'affiche.
 
-`g:statusquo_show` choisit les lignes du bas de l'ecran :
+`g:statusquo_show` choisit les lignes du bas de l'écran :
 
-| Valeur | Cette barre d'etat | La ligne de Vim, dessous |
+| Valeur | Cette barre d'état | La ligne de Vim, dessous |
 | --- | --- | --- |
 | `'status'` | oui | vide, sauf pour les commandes et les erreurs |
 | `'both'` | oui | avec les messages sur les fichiers |
 | `'vim'` | non | comme sans le plugin |
 
-Vim ne peut pas enlever sa derniere ligne, puisque les commandes s'y tapent.
+Vim ne peut pas enlever sa dernière ligne, puisque les commandes s'y tapent.
 
-Le mode change une seconde apres `<Esc>` ? C'est le temps que Vim attend un
-code de touche par defaut. `set ttimeout ttimeoutlen=50` va plus vite.
+Le mode change une seconde après `<Esc>` ? C'est le temps que Vim attend un
+code de touche par défaut. `set ttimeout ttimeoutlen=50` va plus vite.
 
-## Ajouter un element
+## Ajouter un élément
 
 Dans votre vimrc ou dans un plugin :
 
@@ -147,8 +147,8 @@ let g:statusquo_parts = get(g:, 'statusquo_parts', {})
 let g:statusquo_parts['words'] = {'text': 'WordCount'}
 ```
 
-Un element peut aussi avoir un cote (`side`), un groupe de coloration
-(`group`), une priorite (`priority`), et se montrer dans les fenetres
+Un élément peut aussi avoir un côté (`side`), un groupe de coloration
+(`group`), une priorité (`priority`), et se montrer dans les fenêtres
 inactives. Voir `:help statusquo-parts@fr`.
 
 ## Lancer les tests
